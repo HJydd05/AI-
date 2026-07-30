@@ -32,6 +32,10 @@ class GeminiAdapter(OpenAICompatibleAdapter):
             api_key=settings.gemini_api_key,
             model=settings.gemini_model,
             sse_timeout=settings.api_sse_timeout,
+            # Gemini's OpenAI-compatible endpoint uses /chat/completions
+            # (NOT /v1/chat/completions — the /v1beta/openai base already
+            #  includes the version prefix)
+            endpoint_path="/chat/completions",
         )
 
     async def health_check(self) -> bool:

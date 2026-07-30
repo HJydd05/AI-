@@ -95,20 +95,21 @@ class OpenAICompatibleAdapter(ModelAdapter):
         api_key: str,
         model: str,
         sse_timeout: int = 120,
+        endpoint_path: str = "/v1/chat/completions",
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
         self._model = model
-        self._endpoint = f"{self._base_url}/v1/chat/completions"
+        self._endpoint = f"{self._base_url}{endpoint_path}"
         self._headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         }
         self._timeout = httpx.Timeout(
-            connect=10.0,
+            connect=30.0,
             read=float(sse_timeout),
-            write=10.0,
-            pool=10.0,
+            write=30.0,
+            pool=30.0,
         )
 
     def _build_payload(self, params: TranslateParams, *, stream: bool) -> dict:
@@ -130,6 +131,14 @@ class OpenAICompatibleAdapter(ModelAdapter):
     async def translate_stream(self, params: TranslateParams) -> AsyncIterator[StreamDelta]:
         """Stream translation deltas via OpenAI-compatible SSE."""
         payload = self._build_payload(params, stream=True)
+
+        logger.info(
+            "%s translate_stream: endpoint=%s model=%s text_len=%d",
+            self.provider_name,
+            self._endpoint,
+            self._model,
+            len(params.text),
+        )
 
         try:
             async with httpx.AsyncClient(timeout=self._timeout) as client:
