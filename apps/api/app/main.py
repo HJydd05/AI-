@@ -32,7 +32,7 @@ settings = get_settings()
 app = FastAPI(
     title="AI Translation Assistant API",
     version="0.1.0",
-    description="Backend for the AI English Translation Assistant — text & document translation via DeepSeek.",
+    description="Backend for the AI English Translation Assistant — text & document translation via configurable model provider.",
     docs_url="/docs",
     redoc_url="/redoc",
 )

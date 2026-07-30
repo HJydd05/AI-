@@ -42,9 +42,11 @@ class GeminiAdapter(OpenAICompatibleAdapter):
         """
         try:
             settings = get_settings()
+            # Native Gemini API endpoint (not the OpenAI-compatible one)
+            native_url = "https://generativelanguage.googleapis.com/v1beta/models"
             async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:
                 response = await client.get(
-                    f"{settings.gemini_base_url.rstrip('/')}/v1beta/models",
+                    native_url,
                     headers={"x-goog-api-key": settings.gemini_api_key},
                 )
                 return response.status_code == 200
