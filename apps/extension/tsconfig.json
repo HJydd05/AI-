@@ -5,13 +5,32 @@
     "moduleResolution": "Bundler",
     "noEmit": true,
     "paths": {
-      "@/*": ["./*"],
-      "@ai-translation/shared-types": ["../../packages/shared-types/src/index.ts"],
-      "@ai-translation/compare-view": ["../../packages/compare-view/src/index.ts"],
-      "@ai-translation/ui": ["../../packages/ui/src/index.ts"]
+      "@/*": [
+        "./*"
+      ],
+      "@ai-translation/shared-types": [
+        "../../packages/shared-types/src/index.ts"
+      ],
+      "@ai-translation/compare-view": [
+        "../../packages/compare-view/src/index.ts"
+      ],
+      "@ai-translation/ui": [
+        "../../packages/ui/src/index.ts"
+      ]
     },
-    "types": ["chrome"]
+    "types": [
+      "chrome"
+    ]
   },
-  "include": ["**/*.ts", "**/*.tsx", ".plasmo/**/*"],
-  "exclude": ["node_modules", "build", ".plasmo/build"]
+  "include": [
+    ".plasmo/index.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".plasmo/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "build",
+    ".plasmo/build"
+  ]
 }

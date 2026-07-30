@@ -35,3 +35,36 @@ class DocumentTaskResponse(BaseModel):
     error: str | None = None
     created_at: datetime
     completed_at: datetime | None = None
+
+
+# ── Glossary models ────────────────────────────────────────────────
+
+
+class GlossaryCreateRequest(BaseModel):
+    """POST /api/glossary request body."""
+
+    source_term: str = Field(..., min_length=1, max_length=200, description="Source term")
+    target_term: str = Field(..., min_length=1, max_length=200, description="Translated term")
+
+
+class GlossaryUpdateRequest(BaseModel):
+    """PUT /api/glossary/:id request body."""
+
+    source_term: str = Field(..., min_length=1, max_length=200, description="Source term")
+    target_term: str = Field(..., min_length=1, max_length=200, description="Translated term")
+
+
+class GlossaryResponse(BaseModel):
+    """Single glossary entry."""
+
+    id: str
+    source_term: str
+    target_term: str
+    created_at: datetime
+
+
+class GlossaryListResponse(BaseModel):
+    """GET /api/glossary response — list of glossary entries."""
+
+    items: list[GlossaryResponse]
+    total: int

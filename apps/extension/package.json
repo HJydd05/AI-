@@ -28,5 +28,20 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3"
+  },
+  "manifest": {
+    "permissions": [
+      "activeTab",
+      "sidePanel"
+    ],
+    "commands": {
+      "open-sidebar": {
+        "suggested_key": {
+          "default": "Ctrl+Shift+L",
+          "mac": "Command+Shift+L"
+        },
+        "description": "打开翻译侧边栏"
+      }
+    }
   }
 }

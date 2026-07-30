@@ -1,68 +1,97 @@
 /**
- * Background service worker — message router.
+ * Background service worker — message router + sidebar control.
  *
- * MV3 constraint: service workers are ephemeral. This script:
- * 1. Listens for messages from content scripts and sidebar
- * 2. Calls the backend API (the only place that makes network requests)
- * 3. Returns results to the caller
+ * MV3 constraints:
+ * - Service workers are ephemeral (can be killed when idle)
+ * - Cannot maintain SSE long connections
+ * - This is the ONLY place that makes network requests to the backend
  *
- * Plasmo auto-registers this as the background script.
+ * Responsibilities:
+ * 1. Listen for messages from content scripts and sidebar
+ * 2. Call the backend API and return results
+ * 3. Open side panel on icon click or keyboard shortcut
  */
-
-import { Messaging } from "@plasmohq/messaging";
 
 import { checkHealth, translateText } from "@/lib/api";
 import type { BackgroundRequest, BackgroundResponse } from "@/lib/messaging";
 
-const handler: Messaging.Handler<BackgroundRequest, BackgroundResponse> = async (req) => {
-  if (!req.body) {
-    return { ok: false, error: "No request body" } as BackgroundResponse;
+// ── Side Panel: open on extension icon click ───────────────────
+// When a popup (default_popup) is configured, it takes precedence
+// and openPanelOnActionClick is ignored. But if no popup is set,
+// this ensures the icon click opens the sidebar.
+chrome.runtime.onInstalled.addListener(() => {
+  if (chrome.sidePanel?.setPanelBehavior) {
+    chrome.sidePanel.setPanelBehavior({
+      openPanelOnActionClick: true,
+    });
   }
+});
 
-  switch (req.body.type) {
+// ── Keyboard shortcut: Ctrl+Shift+L opens sidebar ──────────────
+chrome.commands?.onCommand.addListener(async (command) => {
+  if (command === "open-sidebar") {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab?.windowId !== undefined) {
+      await chrome.sidePanel.open({ windowId: tab.windowId });
+    }
+  }
+});
+
+// ── Message handler ────────────────────────────────────────────
+chrome.runtime.onMessage.addListener(
+  (message: BackgroundRequest, _sender, sendResponse) => {
+    handleRequest(message)
+      .then(sendResponse)
+      .catch((err) => {
+        sendResponse({
+          ok: false,
+          error: err instanceof Error ? err.message : "Unknown error",
+        } as BackgroundResponse);
+      });
+
+    // Return true to keep the message channel open for async response
+    return true;
+  },
+);
+
+async function handleRequest(
+  message: BackgroundRequest,
+): Promise<BackgroundResponse> {
+  switch (message.type) {
     case "TRANSLATE": {
       try {
         const result = await translateText(
-          req.body.text,
-          req.body.sourceLang,
-          req.body.targetLang,
-          req.body.glossary,
+          message.text,
+          message.sourceLang,
+          message.targetLang,
+          message.glossary,
         );
         return {
           ok: true,
           translatedText: result.translatedText,
           detectedLang: result.detectedLang,
-        } as BackgroundResponse;
+        };
       } catch (err) {
         return {
           ok: false,
           error: err instanceof Error ? err.message : "翻译失败",
-        } as BackgroundResponse;
+        };
       }
     }
 
     case "HEALTH_CHECK": {
       try {
         const result = await checkHealth();
-        return { ok: true, status: result.status } as BackgroundResponse;
+        return { ok: true, status: result.status };
       } catch (err) {
         return {
           ok: false,
           error: err instanceof Error ? err.message : "后端不可达",
-        } as BackgroundResponse;
+        };
       }
     }
 
     default:
-      return { ok: false, error: "Unknown message type" } as BackgroundResponse;
+      return { ok: false, error: "Unknown message type" };
   }
-};
-
-export default handler;
-
-// Keep service worker alive during active translation (MV3 best practice)
-self.addEventListener("message", (event) => {
-  if (event.data?.type === "KEEP_ALIVE") {
-    event.preventDefault();
-  }
-});
+}

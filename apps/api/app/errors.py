@@ -115,3 +115,13 @@ class NotFoundError(AppError):
     code = ApiErrorCode.NOT_FOUND
     message = "Resource not found"
     status_code = 404
+
+    def __init__(self, resource: str = "", resource_id: str = "", *, details: dict | None = None) -> None:
+        """NotFoundError(resource, resource_id) → '{resource} not found: {resource_id}'."""
+        if resource and resource_id:
+            msg = f"{resource} not found: {resource_id}"
+        elif resource:
+            msg = resource
+        else:
+            msg = self.__class__.message
+        super().__init__(msg, details=details)

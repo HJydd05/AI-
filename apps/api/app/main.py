@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import documents, health, translate
+from app.api.routes import documents, glossary, health, translate
 from app.config import get_settings
 from app.errors import AppError
 from app.middleware import LoggingMiddleware, RequestIDMiddleware
@@ -81,6 +81,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 app.include_router(health.router)
 app.include_router(translate.router)
 app.include_router(documents.router)
+app.include_router(glossary.router)
 
 
 # ── Startup ─────────────────────────────────────────────────────

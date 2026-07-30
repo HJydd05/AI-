@@ -7,6 +7,24 @@
   @apply font-sans antialiased;
 }
 
+/* Glass card — used by content script popup */
 .plasmo-csui .glass-card {
-  @apply rounded-xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900;
+  @apply rounded-xl border border-white/10 bg-gray-900/95 shadow-2xl backdrop-blur-md;
+}
+
+/* Custom scrollbar for popup */
+.plasmo-csui ::-webkit-scrollbar {
+  width: 4px;
+}
+
+.plasmo-csui ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.plasmo-csui ::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-white/10;
+}
+
+.plasmo-csui ::-webkit-scrollbar-thumb:hover {
+  @apply bg-white/20;
 }
