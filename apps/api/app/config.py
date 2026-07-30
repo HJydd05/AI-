@@ -20,6 +20,7 @@ class Settings(BaseSettings):
         env_file=str(_BASE_DIR / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
+        protected_namespaces=("settings_",),
     )
 
     # ── Model provider selection ─────────────────────────────

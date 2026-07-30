@@ -1,19 +1,39 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "plugins": [{ "name": "next" }],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@ai-translation/shared-types": ["../../packages/shared-types/src/index.ts"],
-      "@ai-translation/compare-view": ["../../packages/compare-view/src/index.ts"],
-      "@ai-translation/ui": ["../../packages/ui/src/index.ts"]
+      "@/*": [
+        "./*"
+      ],
+      "@ai-translation/shared-types": [
+        "../../packages/shared-types/src/index.ts"
+      ],
+      "@ai-translation/compare-view": [
+        "../../packages/compare-view/src/index.ts"
+      ],
+      "@ai-translation/ui": [
+        "../../packages/ui/src/index.ts"
+      ]
     },
     "jsx": "preserve",
     "moduleResolution": "Bundler",
     "noEmit": true,
     "incremental": true,
-    "tsBuildInfoFile": ".next/tsconfig.tsbuildinfo"
+    "tsBuildInfoFile": ".next/tsconfig.tsbuildinfo",
+    "allowJs": true
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }
