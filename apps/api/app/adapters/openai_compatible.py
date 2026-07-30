@@ -96,6 +96,7 @@ class OpenAICompatibleAdapter(ModelAdapter):
         model: str,
         sse_timeout: int = 120,
         endpoint_path: str = "/v1/chat/completions",
+        proxy: str | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
@@ -111,6 +112,7 @@ class OpenAICompatibleAdapter(ModelAdapter):
             write=30.0,
             pool=30.0,
         )
+        self._proxy = proxy
 
     def _build_payload(self, params: TranslateParams, *, stream: bool) -> dict:
         """Build the OpenAI-compatible request payload."""
@@ -141,7 +143,10 @@ class OpenAICompatibleAdapter(ModelAdapter):
         )
 
         try:
-            async with httpx.AsyncClient(timeout=self._timeout) as client:
+            async with httpx.AsyncClient(
+                timeout=self._timeout,
+                proxy=self._proxy,
+            ) as client:
                 async with client.stream(
                     "POST", self._endpoint, headers=self._headers, json=payload
                 ) as response:
@@ -210,7 +215,10 @@ class OpenAICompatibleAdapter(ModelAdapter):
     async def health_check(self) -> bool:
         """Quick connectivity check via /v1/models endpoint."""
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(10.0),
+                proxy=self._proxy,
+            ) as client:
                 response = await client.get(
                     f"{self._base_url}/v1/models",
                     headers=self._headers,

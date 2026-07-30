@@ -22,4 +22,5 @@ class DeepSeekAdapter(OpenAICompatibleAdapter):
             api_key=settings.deepseek_api_key,
             model=settings.deepseek_model,
             sse_timeout=settings.api_sse_timeout,
+            proxy=settings.proxy_url,
         )

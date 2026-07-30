@@ -60,10 +60,20 @@ class Settings(BaseSettings):
     # Comma-separated list of allowed origins
     cors_origins: str = "http://localhost:3000,chrome-extension://*"
 
+    # ── Network Proxy ─────────────────────────────────────────
+    # For users behind GFW: set to your local proxy (e.g. http://127.0.0.1:7890)
+    # Leave empty to disable proxy. Supports http:// and socks5://
+    http_proxy: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         """Parse CORS origins into a list."""
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def proxy_url(self) -> str | None:
+        """Return proxy URL or None."""
+        return self.http_proxy or None
 
 
 @lru_cache

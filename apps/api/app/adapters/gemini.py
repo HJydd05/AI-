@@ -36,6 +36,7 @@ class GeminiAdapter(OpenAICompatibleAdapter):
             # (NOT /v1/chat/completions — the /v1beta/openai base already
             #  includes the version prefix)
             endpoint_path="/chat/completions",
+            proxy=settings.proxy_url,
         )
 
     async def health_check(self) -> bool:
@@ -48,7 +49,10 @@ class GeminiAdapter(OpenAICompatibleAdapter):
             settings = get_settings()
             # Native Gemini API endpoint (not the OpenAI-compatible one)
             native_url = "https://generativelanguage.googleapis.com/v1beta/models"
-            async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(10.0),
+                proxy=settings.proxy_url,
+            ) as client:
                 response = await client.get(
                     native_url,
                     headers={"x-goog-api-key": settings.gemini_api_key},
