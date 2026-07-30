@@ -88,8 +88,8 @@ app.include_router(documents.router)
 async def on_startup() -> None:
     """Log startup info."""
     logger.info(
-        "AI Translation API starting — model=%s, rate_limit=%d/min, port=%d",
-        settings.deepseek_model,
+        "AI Translation API starting — provider=%s, rate_limit=%d/min, port=%d",
+        settings.model_provider,
         settings.rate_limit_per_minute,
         settings.api_port,
     )

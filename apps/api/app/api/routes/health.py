@@ -17,7 +17,8 @@ class ReadyResponse(BaseModel):
     """Readiness response — includes dependency checks."""
 
     status: str
-    deepseek: bool
+    model_provider: str
+    model_ok: bool
     supabase: bool
 
 
@@ -29,24 +30,27 @@ async def health() -> HealthResponse:
 
 @router.get("/ready", response_model=ReadyResponse)
 async def ready() -> ReadyResponse:
-    """Readiness probe — checks DeepSeek connectivity.
+    """Readiness probe — checks model provider connectivity.
 
     Supabase check is skipped if not configured.
     """
-    from app.adapters import DeepSeekAdapter
+    from app.adapters import get_adapter
+    from app.config import get_settings
 
-    deepseek_ok = await DeepSeekAdapter().health_check()
+    settings = get_settings()
+    adapter = get_adapter()
+
+    model_ok = await adapter.health_check()
 
     supabase_ok = True  # MVP: skip if not configured
-    from app.config import get_settings
-    settings = get_settings()
     if settings.supabase_url:
         # TODO: actual Supabase health check
         supabase_ok = True
 
-    all_ok = deepseek_ok and supabase_ok
+    all_ok = model_ok and supabase_ok
     return ReadyResponse(
         status="ready" if all_ok else "degraded",
-        deepseek=deepseek_ok,
+        model_provider=adapter.provider_name,
+        model_ok=model_ok,
         supabase=supabase_ok,
     )

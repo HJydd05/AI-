@@ -7,7 +7,7 @@ Routes are thin; adapters are dumb I/O; this service ties them together.
 import logging
 from collections.abc import AsyncIterator
 
-from app.adapters import DeepSeekAdapter, GlossaryPair, ModelAdapter, TranslateParams
+from app.adapters import GlossaryPair, ModelAdapter, TranslateParams, get_adapter
 from app.errors import QuotaExhaustedError
 from app.utils.rate_limit import get_rate_limiter
 
@@ -18,7 +18,7 @@ class TranslateService:
     """Orchestrates translation: rate limit → quota check → model call → record."""
 
     def __init__(self, adapter: ModelAdapter | None = None) -> None:
-        self._adapter = adapter or DeepSeekAdapter()
+        self._adapter = adapter or get_adapter()
         self._rate_limiter = get_rate_limiter()
 
     async def translate_stream(

@@ -18,10 +18,20 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # ── Model provider selection ─────────────────────────────
+    # Options: "auto" (detect from available keys), "deepseek", "gemini"
+    model_provider: str = "auto"
+
     # ── DeepSeek ──────────────────────────────────────────────
     deepseek_api_key: str = "sk-replace-with-your-deepseek-key"
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_model: str = "deepseek-chat"
+
+    # ── Gemini (Google) ───────────────────────────────────────
+    # Uses Google's OpenAI-compatible endpoint
+    gemini_api_key: str = "replace-with-your-gemini-key"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    gemini_model: str = "gemini-2.0-flash"
 
     # ── Supabase ──────────────────────────────────────────────
     supabase_url: str = ""
