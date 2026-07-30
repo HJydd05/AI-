@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "paths": {
+      "@/*": ["./*"],
+      "@ai-translation/shared-types": ["../../packages/shared-types/src/index.ts"],
+      "@ai-translation/compare-view": ["../../packages/compare-view/src/index.ts"],
+      "@ai-translation/ui": ["../../packages/ui/src/index.ts"]
+    },
+    "types": ["chrome"]
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".plasmo/**/*"],
+  "exclude": ["node_modules", "build", ".plasmo/build"]
+}

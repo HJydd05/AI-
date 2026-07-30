@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Plasmo content script UI — isolated styles */
+.plasmo-csui {
+  @apply font-sans antialiased;
+}
+
+.plasmo-csui .glass-card {
+  @apply rounded-xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900;
+}
