@@ -42,15 +42,22 @@ class GeminiAdapter(OpenAICompatibleAdapter):
     async def health_check(self) -> bool:
         """Gemini health check — uses the native models list endpoint.
 
-        The OpenAI-compatible endpoint doesn't expose /v1/models,
-        so we check via the native Gemini API instead.
+        Works with both direct Google API and Cloudflare Worker proxy.
+        Derives the native API URL from gemini_base_url by replacing
+        /v1beta/openai with /v1beta.
         """
         try:
             settings = get_settings()
-            # Native Gemini API endpoint (not the OpenAI-compatible one)
-            native_url = "https://generativelanguage.googleapis.com/v1beta/models"
+            # Derive native API URL from base_url
+            # Direct: https://generativelanguage.googleapis.com/v1beta/openai -> .../v1beta/models
+            # Worker: https://gemini-proxy.xxx.workers.dev/v1beta/openai -> .../v1beta/models
+            native_base = settings.gemini_base_url.rstrip("/")
+            if "/openai" in native_base:
+                native_base = native_base.replace("/openai", "")
+            native_url = f"{native_base}/models"
+
             async with httpx.AsyncClient(
-                timeout=httpx.Timeout(10.0),
+                timeout=httpx.Timeout(15.0),
                 proxy=settings.proxy_url,
             ) as client:
                 response = await client.get(
@@ -58,5 +65,6 @@ class GeminiAdapter(OpenAICompatibleAdapter):
                     headers={"x-goog-api-key": settings.gemini_api_key},
                 )
                 return response.status_code == 200
-        except Exception:
+        except Exception as e:
+            logger.warning("Gemini health_check failed: %s", e)
             return False
