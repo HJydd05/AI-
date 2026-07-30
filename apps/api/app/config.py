@@ -1,0 +1,57 @@
+"""Application configuration via pydantic-settings.
+
+Reads from environment variables / .env file. All settings have sensible
+defaults for local development.
+"""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Central configuration — loaded from environment / .env."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # ── DeepSeek ──────────────────────────────────────────────
+    deepseek_api_key: str = "sk-replace-with-your-deepseek-key"
+    deepseek_base_url: str = "https://api.deepseek.com"
+    deepseek_model: str = "deepseek-chat"
+
+    # ── Supabase ──────────────────────────────────────────────
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
+
+    # ── Rate limiting ─────────────────────────────────────────
+    rate_limit_per_minute: int = 30
+    guest_quota_per_month: int = 20000
+
+    # ── Server ────────────────────────────────────────────────
+    api_host: str = "0.0.0.0"
+    api_port: int = 8000
+    api_sse_timeout: int = 120
+    task_retention_hours: int = 24
+
+    # ── Observability ─────────────────────────────────────────
+    log_level: str = "info"
+    enable_request_log: bool = True
+
+    # ── CORS ──────────────────────────────────────────────────
+    # Comma-separated list of allowed origins
+    cors_origins: str = "http://localhost:3000,chrome-extension://*"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """Parse CORS origins into a list."""
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Cached settings singleton."""
+    return Settings()
