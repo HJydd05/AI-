@@ -11,4 +11,4 @@
  *  - 悬停段落高亮对侧
  */
 export { CompareView } from "./CompareView";
-export type { CompareViewProps, CompareSegment } from "./CompareView";
+export type { CompareViewProps, CompareSegment, CompareMode } from "./CompareView";

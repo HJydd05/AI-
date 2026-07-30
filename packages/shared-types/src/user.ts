@@ -19,6 +19,37 @@ export interface Glossary {
   created_at: string;
 }
 
+/** 术语库条目 — 匹配后端 API 响应（不含 user_id） */
+export interface GlossaryItem {
+  id: string;
+  source_term: string;
+  target_term: string;
+  created_at: string;
+}
+
+/** 术语库列表响应（GET /api/glossary） */
+export interface GlossaryListResponse {
+  items: GlossaryItem[];
+  total: number;
+}
+
+/** 术语库创建/更新请求体 */
+export interface GlossaryUpsertRequest {
+  source_term: string;
+  target_term: string;
+}
+
+/** 用户额度信息 — 来自 Supabase user_profile 表 */
+export interface UserProfile {
+  id: string;
+  user_id: string;
+  email: string;
+  monthly_quota: number;
+  used_quota: number;
+  quota_reset_date: string;
+  created_at: string;
+}
+
 export interface TranslationHistoryItem {
   id: string;
   user_id: string;
