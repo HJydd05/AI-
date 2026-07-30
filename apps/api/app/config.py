@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     )
 
     # ── Model provider selection ─────────────────────────────
-    # Options: "auto" (detect from available keys), "deepseek", "gemini"
+    # Options: "auto" (detect from available keys), "deepseek", "gemini", "qwen"
     model_provider: str = "auto"
 
     # ── DeepSeek ──────────────────────────────────────────────
@@ -37,6 +37,13 @@ class Settings(BaseSettings):
     gemini_api_key: str = "replace-with-your-gemini-key"
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
     gemini_model: str = "gemini-2.0-flash"
+
+    # ── Qwen (Alibaba) ────────────────────────────────────────
+    # Uses DashScope OpenAI-compatible endpoint (国内直连，无需代理)
+    # Models: qwen-turbo (fast/cheap), qwen-plus (balanced), qwen-max (best)
+    qwen_api_key: str = "sk-replace-with-your-qwen-key"
+    qwen_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    qwen_model: str = "qwen-turbo"
 
     # ── Supabase ──────────────────────────────────────────────
     supabase_url: str = ""
