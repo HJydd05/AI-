@@ -2,11 +2,11 @@
 
 import { useCallback, useRef, useState } from "react";
 import { streamTranslate } from "@/lib/api-client";
-import type { GlossaryPair } from "@ai-translation/shared-types";
+import type { GlossaryPair, TranslateDirection, Lang } from "@ai-translation/shared-types";
 
 interface UseTranslateOptions {
-  sourceLang?: string;
-  targetLang?: string;
+  sourceLang?: TranslateDirection | "auto";
+  targetLang?: Lang;
   glossary?: GlossaryPair[];
 }
 

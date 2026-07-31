@@ -92,19 +92,19 @@ export function streamTranslate(
 
           switch (parsed.event) {
             case "delta":
-              callbacks.onDelta(parsed.data.text || "");
+              callbacks.onDelta((parsed.data.text as string) || "");
               break;
             case "done":
               callbacks.onDone(
-                parsed.data.translated_text || "",
-                parsed.data.detected_lang || "en",
-                parsed.data.request_id || "",
+                (parsed.data.translated_text as string) || "",
+                (parsed.data.detected_lang as string) || "en",
+                (parsed.data.request_id as string) || "",
               );
               return;
             case "error":
               callbacks.onError(
-                parsed.data.code || "INTERNAL_ERROR",
-                parsed.data.message || "翻译失败",
+                (parsed.data.code as string) || "INTERNAL_ERROR",
+                (parsed.data.message as string) || "翻译失败",
               );
               return;
           }

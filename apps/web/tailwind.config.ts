@@ -6,6 +6,7 @@ const config: Config = {
     "./app/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
+    "../../packages/compare-view/src/**/*.{ts,tsx}",
   ],
   theme: {
     extend: {

@@ -24,9 +24,9 @@ export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
 
   const cycle = () => {
-    const order: Array<"light" | "dark" | "system"> = ["light", "dark", "system"];
+    const order = ["light", "dark", "system"] as const;
     const idx = order.indexOf(theme);
-    setTheme(order[(idx + 1) % order.length]);
+    setTheme(order[(idx + 1) % order.length] ?? "light");
   };
 
   return (
