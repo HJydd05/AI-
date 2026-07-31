@@ -3,12 +3,15 @@ import type { Config } from "tailwindcss";
 const config: Config = {
   darkMode: "class",
   content: [
-    "./popup.tsx",
+    "./sidepanel.tsx",
+    "./options.tsx",
     "./contents/**/*.{ts,tsx}",
-    "./sidebar/**/*.{ts,tsx}",
-    "./popup/**/*.{ts,tsx}",
-    "./components/**/*.{ts,tsx}",
   ],
+  // Disable Preflight so the CSUI (selection popup) injected CSS does
+  // not reset styles on the host web page.
+  corePlugins: {
+    preflight: false,
+  },
   theme: {
     extend: {
       colors: {

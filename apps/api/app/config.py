@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_role_key: str = ""
 
+    # ── Storage backend ──────────────────────────────────────
+    # Where persistent data (glossary / history / doc tasks) lives.
+    #   "auto"   : use Supabase when configured AND reachable, else SQLite (default)
+    #   "sqlite" : force local SQLite — fully offline, no overseas dependency
+    #   "supabase": force Supabase — error out if it is unreachable
+    # This project runs behind the GFW, so the recommended setting is "sqlite".
+    storage_backend: str = "auto"
+
     # ── Rate limiting ─────────────────────────────────────────
     rate_limit_per_minute: int = 30
     guest_quota_per_month: int = 20000

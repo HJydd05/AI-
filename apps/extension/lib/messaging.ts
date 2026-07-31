@@ -24,7 +24,10 @@ export interface HealthCheckRequest {
   type: "HEALTH_CHECK";
 }
 
-export type BackgroundRequest = TranslateRequest | HealthCheckRequest;
+export type BackgroundRequest =
+  | TranslateRequest
+  | HealthCheckRequest
+  | { type: "TRANSLATE_SELECTION" };
 
 export interface TranslateResponse {
   ok: boolean;

@@ -24,6 +24,9 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.adapters import GlossaryPair, TranslateParams, get_adapter
+from app.services import history_service
+from app.storage import using_supabase
+from app.storage.sqlite_store import doc_create, doc_get, doc_update
 from app.utils.supabase_client import get_supabase
 
 logger = logging.getLogger(__name__)
@@ -32,9 +35,11 @@ logger = logging.getLogger(__name__)
 PARAGRAPH_DELAY_SECONDS = 0.2       # 200ms between paragraphs
 TASK_TIMEOUT_SECONDS = 600          # 10 minutes
 PROGRESS_BATCH_SIZE = 1             # Update DB after every N paragraphs
-
-# ── In-memory task store (fallback when Supabase is unavailable) ──
-_memory_tasks: dict[str, dict[str, Any]] = {}
+# The model endpoint (Qwen/DashScope) can throw a momentary connection error
+# or 503. A single blip must not fail an entire document, so each paragraph
+# is retried a few times — mirroring the interactive translate() path.
+DOC_TRANSLATE_RETRIES = 3
+DOC_RETRY_DELAY_SECONDS = 1.5
 
 
 class TaskManager:
@@ -42,6 +47,11 @@ class TaskManager:
 
     def __init__(self) -> None:
         self._adapter = get_adapter()
+        # Keep strong references to in-flight background tasks. The event loop
+        # only holds a *weak* reference to tasks created via asyncio.create_task;
+        # without a local reference a task can be garbage-collected before it
+        # ever runs, leaving the document stuck in "pending" forever.
+        self._bg_tasks: set[asyncio.Task] = set()
 
     # ── Task creation ──────────────────────────────────────────────
 
@@ -69,6 +79,7 @@ class TaskManager:
             "file_name": file_name,
             "file_type": file_type,
             "file_size": file_size,
+            "target_lang": target_lang,
             "status": "pending",
             "progress": 0,
             "extracted_text": extracted_text,
@@ -79,17 +90,16 @@ class TaskManager:
         }
 
         supabase = get_supabase()
-        if supabase:
+        if using_supabase():
             try:
                 supabase.table("document_task").insert(record).execute()
                 logger.info("Created task %s in Supabase", task_id)
+                return task_id
             except Exception:
-                logger.exception("Failed to create task in Supabase, falling back to memory")
-                _memory_tasks[task_id] = record
-        else:
-            _memory_tasks[task_id] = record
-            logger.info("Created task %s in memory (no Supabase)", task_id)
+                logger.exception("Failed to create task in Supabase, falling back to SQLite")
 
+        doc_create(record)
+        logger.info("Created task %s in SQLite (Supabase unavailable)", task_id)
         return task_id
 
     # ── Start background translation ───────────────────────────────
@@ -100,14 +110,22 @@ class TaskManager:
         paragraphs: list[str],
         target_lang: str = "zh",
         glossary: list[GlossaryPair] | None = None,
+        user_id: str | None = None,
     ) -> None:
         """Launch the async translation task. Returns immediately.
 
         The task runs in the background via asyncio.create_task.
+
+        The returned Task is kept in ``self._bg_tasks`` so it is not garbage
+        collected before it starts executing.
         """
-        asyncio.create_task(
-            self._run_translation(task_id, paragraphs, target_lang, glossary or [])
+        task = asyncio.create_task(
+            self._run_translation(
+                task_id, paragraphs, target_lang, glossary or [], user_id
+            )
         )
+        self._bg_tasks.add(task)
+        task.add_done_callback(self._bg_tasks.discard)
 
     async def _run_translation(
         self,
@@ -115,6 +133,7 @@ class TaskManager:
         paragraphs: list[str],
         target_lang: str,
         glossary: list[GlossaryPair],
+        user_id: str | None = None,
     ) -> None:
         """Background coroutine — translate all paragraphs, update progress."""
         logger.info(
@@ -129,7 +148,9 @@ class TaskManager:
 
         translated_parts: list[str] = []
         total = len(paragraphs)
-        stats: dict[str, int] = {"success": 0, "fail": 0}
+        # Also carries the resolved language pair back from _translate_all,
+        # which detects it once from the full document.
+        stats: dict[str, Any] = {"success": 0, "fail": 0}
 
         try:
             # Run with overall timeout
@@ -157,6 +178,15 @@ class TaskManager:
                 total,
             )
 
+            history_service.record(
+                user_id=user_id,
+                source_text="\n\n".join(paragraphs),
+                translated_text=translated_text,
+                source_lang=stats.get("source_lang_code") or "auto",
+                target_lang=stats.get("target_lang_code") or target_lang,
+                entry_type="doc",
+            )
+
         except TimeoutError:
             logger.error("Task %s timed out after %d seconds", task_id, TASK_TIMEOUT_SECONDS)
             await self._update_task(
@@ -182,24 +212,53 @@ class TaskManager:
         glossary: list[GlossaryPair],
         translated_parts: list[str],
         total: int,
-        stats: dict[str, int],
+        stats: dict[str, Any],
     ) -> None:
         """Translate each paragraph sequentially with delay and progress updates."""
+        from app.utils.lang import resolve_direction
+
+        # Detect document language ONCE from the full text (not per paragraph)
+        # so short/ambiguous paragraphs don't flip direction mid-document.
+        full_text = "\n".join(paragraphs)
+        doc_source, doc_target = resolve_direction("auto", target_lang, full_text)
+        stats["source_lang_code"] = doc_source
+        stats["target_lang_code"] = doc_target
+        logger.info(
+            "Task %s: resolved direction %s -> %s (requested target=%s)",
+            task_id, doc_source, doc_target, target_lang,
+        )
+
         for i, paragraph in enumerate(paragraphs):
-            try:
-                params = TranslateParams(
-                    text=paragraph,
-                    source_lang="en",
-                    target_lang=target_lang,
-                    glossary=glossary,
-                )
-                response = await self._adapter.translate(params)
-                translated_parts.append(response.translated_text)
+            params = TranslateParams(
+                text=paragraph,
+                source_lang=doc_source,
+                target_lang=doc_target,
+                glossary=glossary,
+            )
+            # Retry past momentary model/connection errors before giving up.
+            translated: str | None = None
+            last_exc: Exception | None = None
+            for attempt in range(DOC_TRANSLATE_RETRIES):
+                try:
+                    response = await self._adapter.translate(params)
+                    translated = response.translated_text
+                    break
+                except Exception as exc:  # noqa: BLE001 - retry any model error
+                    last_exc = exc
+                    if attempt < DOC_TRANSLATE_RETRIES - 1:
+                        logger.warning(
+                            "Task %s: paragraph %d/%d attempt %d/%d failed (%s); retrying",
+                            task_id, i + 1, total, attempt + 1, DOC_TRANSLATE_RETRIES, exc,
+                        )
+                        await asyncio.sleep(DOC_RETRY_DELAY_SECONDS)
+
+            if translated is not None:
+                translated_parts.append(translated)
                 stats["success"] += 1
-            except Exception as exc:
+            else:
                 logger.warning(
-                    "Task %s: paragraph %d/%d failed — keeping original: %s",
-                    task_id, i + 1, total, exc,
+                    "Task %s: paragraph %d/%d failed after %d attempts — keeping original: %s",
+                    task_id, i + 1, total, DOC_TRANSLATE_RETRIES, last_exc,
                 )
                 # Keep original text on failure — non-fatal
                 translated_parts.append(paragraph)
@@ -219,7 +278,7 @@ class TaskManager:
     async def get_task(self, task_id: str) -> dict[str, Any] | None:
         """Retrieve a task by ID. Returns None if not found."""
         supabase = get_supabase()
-        if supabase:
+        if using_supabase():
             try:
                 result = (
                     supabase.table("document_task")
@@ -231,25 +290,24 @@ class TaskManager:
                 return result.data
             except Exception:
                 logger.exception("Failed to fetch task %s from Supabase", task_id)
-                # Fall through to memory check
+                # Fall through to SQLite check
 
-        return _memory_tasks.get(task_id)
+        return doc_get(task_id)
 
     # ── Internal: update task record ───────────────────────────────
 
     async def _update_task(self, task_id: str, **updates: Any) -> None:
         """Update fields on a task record in Supabase or memory."""
         supabase = get_supabase()
-        if supabase:
+        if using_supabase():
             try:
                 supabase.table("document_task").update(updates).eq("id", task_id).execute()
                 return
             except Exception:
                 logger.exception("Failed to update task %s in Supabase", task_id)
 
-        # Fallback: update in-memory
-        if task_id in _memory_tasks:
-            _memory_tasks[task_id].update(updates)
+        # Fallback: update in SQLite
+        doc_update(task_id, updates)
 
 
 # Singleton

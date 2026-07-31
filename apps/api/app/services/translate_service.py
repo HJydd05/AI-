@@ -79,7 +79,9 @@ class TranslateService:
         ):
             parts.append(chunk)
 
-        detected = source_lang if source_lang != "auto" else "en"
+        from app.utils.lang import detect_lang
+
+        detected = source_lang if source_lang != "auto" else detect_lang(text)
         return "".join(parts), detected
 
     def _check_quota(self, text: str, client_ip: str) -> None:

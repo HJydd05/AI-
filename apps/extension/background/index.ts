@@ -25,6 +25,18 @@ chrome.runtime.onInstalled.addListener(() => {
       openPanelOnActionClick: true,
     });
   }
+  // Create the right-click "translate selection" context menu entry
+  chrome.contextMenus?.create({
+    id: "ai-translate",
+    title: "用 AI 翻译选中内容",
+    contexts: ["selection"],
+  });
+});
+
+chrome.contextMenus?.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === "ai-translate" && tab?.id !== undefined) {
+    chrome.tabs.sendMessage(tab.id, { type: "TRANSLATE_SELECTION" });
+  }
 });
 
 // ── Keyboard shortcut: Ctrl+Shift+L opens sidebar ──────────────

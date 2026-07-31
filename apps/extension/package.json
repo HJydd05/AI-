@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "浏览器插件 — Plasmo + React + MV3",
+  "displayName": "AI 翻译助手",
   "scripts": {
     "dev": "plasmo dev",
     "build": "plasmo build",
@@ -30,9 +31,15 @@
     "typescript": "^5.6.3"
   },
   "manifest": {
+    "name": "AI 翻译助手",
     "permissions": [
+      "storage",
       "activeTab",
-      "sidePanel"
+      "sidePanel",
+      "contextMenus"
+    ],
+    "host_permissions": [
+      "http://localhost:8000/*"
     ],
     "commands": {
       "open-sidebar": {

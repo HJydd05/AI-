@@ -27,7 +27,9 @@ from app.services.document_service import (
     MAX_FILE_SIZE,
     get_document_service,
 )
+from app.services import glossary_service
 from app.services.task_manager import get_task_manager
+from app.utils.lang import LANGUAGES, is_supported
 from app.adapters import GlossaryPair
 
 logger = logging.getLogger(__name__)
@@ -66,6 +68,7 @@ async def upload_document(
         )
 
     file_type = EXT_TO_TYPE[ext]
+    _validate_lang(target_lang, "target_lang")
 
     # ── Read & validate file size ────────────────────────────────
     file_bytes = await file.read()
@@ -87,10 +90,18 @@ async def upload_document(
 
     extracted_text = "\n\n".join(paragraphs)
 
-    # ── Fetch glossary if provided ───────────────────────────────
-    glossary_pairs: list[GlossaryPair] = []
-    if glossary_id:
-        glossary_pairs = await _fetch_glossary_for_translation(glossary_id, x_user_id)
+    # ── Load the user's glossary ─────────────────────────────────
+    # Applied automatically for any identified user — the frontend does not
+    # need to opt in per upload. Only terms present in the document are sent
+    # to the model, so a large glossary costs nothing on unrelated files.
+    glossary_pairs: list[GlossaryPair] = glossary_service.load_pairs_for_translation(
+        x_user_id, extracted_text
+    )
+    if glossary_pairs:
+        logger.info(
+            "Applying %d glossary term(s) to document %s",
+            len(glossary_pairs), filename,
+        )
 
     # ── Create task & start translation ──────────────────────────
     task_mgr = get_task_manager()
@@ -110,6 +121,7 @@ async def upload_document(
         paragraphs=paragraphs,
         target_lang=target_lang,
         glossary=glossary_pairs,
+        user_id=x_user_id,
     )
 
     logger.info(
@@ -193,12 +205,35 @@ async def export_document(task_id: str, format: str = "txt"):
         content=content.encode("utf-8"),
         media_type=media_type,
         headers={
-            "Content-Disposition": f'attachment; filename="{download_name}"',
+            "Content-Disposition": _content_disposition(download_name),
         },
     )
 
 
 # ── Helpers ────────────────────────────────────────────────────────
+
+
+def _content_disposition(filename: str) -> str:
+    """Build an RFC 5987-safe Content-Disposition value.
+
+    HTTP headers are latin-1 encoded. A non-ASCII filename (e.g. a Chinese
+    document name) raises UnicodeEncodeError inside Starlette and surfaces
+    as a 500, so we emit an ASCII-safe ``filename`` plus a percent-encoded
+    UTF-8 ``filename*`` that modern browsers prefer.
+    """
+    from urllib.parse import quote
+
+    ascii_name = filename.encode("ascii", "ignore").decode("ascii").strip()
+    # Strip characters that would break header quoting.
+    ascii_name = ascii_name.replace('"', "").replace("\\", "")
+    # An all-CJK name reduces to just the extension (or nothing) — give it
+    # a stable, meaningful fallback instead.
+    if not ascii_name or ascii_name.startswith("."):
+        suffix = ascii_name or ""
+        ascii_name = f"translation{suffix}"
+
+    encoded = quote(filename, safe="")
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{encoded}"
 
 
 def _build_task_response(task: dict) -> DocumentTaskResponse:
@@ -278,34 +313,11 @@ def _format_md(extracted: str, translated: str) -> str:
     return "\n".join(lines)
 
 
-async def _fetch_glossary_for_translation(
-    glossary_id: str,
-    user_id: str | None,
-) -> list[GlossaryPair]:
-    """Fetch a specific glossary entry by ID for use in translation.
-
-    MVP: If we can't fetch it, return empty list (non-fatal).
-    """
-    from app.utils.supabase_client import get_supabase
-
-    supabase = get_supabase()
-    if not supabase or not user_id:
-        return []
-
-    try:
-        result = (
-            supabase.table("glossary")
-            .select("source_term, target_term")
-            .eq("id", glossary_id)
-            .eq("user_id", user_id)
-            .execute()
+def _validate_lang(code: str, field: str) -> str:
+    """Reject unsupported language codes with a helpful error."""
+    if code != "auto" and not is_supported(code):
+        raise ValidationError(
+            f"Unsupported {field}: {code}",
+            details={"supported": [lang.code for lang in LANGUAGES]},
         )
-        if result.data:
-            return [
-                GlossaryPair(source=e["source_term"], target=e["target_term"])
-                for e in result.data
-            ]
-    except Exception:
-        logger.warning("Failed to fetch glossary %s, continuing without", glossary_id)
-
-    return []
+    return code

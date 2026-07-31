@@ -1,0 +1,54 @@
+{
+  "name": "@ai-translation/extension",
+  "version": "0.0.1",
+  "private": true,
+  "description": "浏览器插件 — Plasmo + React + MV3",
+  "displayName": "AI 翻译助手",
+  "scripts": {
+    "dev": "plasmo dev",
+    "build": "plasmo build",
+    "package": "plasmo package",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-translation/shared-types": "workspace:*",
+    "@ai-translation/compare-view": "workspace:*",
+    "@ai-translation/ui": "workspace:*",
+    "@plasmohq/messaging": "^0.6.2",
+    "@plasmohq/storage": "^1.7.0",
+    "@mozilla/readability": "^0.5.0",
+    "plasmo": "^0.90.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.287",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.15",
+    "typescript": "^5.6.3"
+  },
+  "manifest": {
+    "name": "AI 翻译助手",
+    "permissions": [
+      "storage",
+      "activeTab",
+      "sidePanel",
+      "contextMenus"
+    ],
+    "host_permissions": [
+      "http://localhost:8000/*"
+    ],
+    "commands": {
+      "open-sidebar": {
+        "suggested_key": {
+          "default": "Ctrl+Shift+L",
+          "mac": "Command+Shift+L"
+        },
+        "description": "打开翻译侧边栏"
+      }
+    }
+  }
+}
